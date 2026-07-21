@@ -2,8 +2,6 @@
 # LAB 13 — DLL Injection & Trojan Analysis
 # docker-compose.yml
 ###############################################################################
-version: '3.8'
-
 services:
   dll-lab:
     build:

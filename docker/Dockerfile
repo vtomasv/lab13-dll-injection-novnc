@@ -3,6 +3,8 @@
 # Ubuntu 22.04 + XFCE + noVNC + Herramientas de Análisis
 # Curso: MAR404 — Cacería de Amenazas (Threat Hunter)
 # Universidad Mayor — Clase 07
+#
+# Compatible con: amd64 y arm64 (Apple Silicon)
 ###############################################################################
 FROM ubuntu:22.04
 
@@ -27,17 +29,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     gnupg \
     software-properties-common \
-    # Escritorio XFCE
     xfce4 \
     xfce4-terminal \
     xfce4-goodies \
     dbus-x11 \
-    # VNC + noVNC
     tigervnc-standalone-server \
     tigervnc-common \
     novnc \
     websockify \
-    # Herramientas de desarrollo C/C++
     build-essential \
     gcc \
     g++ \
@@ -47,22 +46,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gdb \
     ltrace \
     strace \
-    # Python + herramientas de análisis
     python3 \
     python3-pip \
     python3-dev \
     python3-venv \
-    # Herramientas de red y forense
     net-tools \
     iproute2 \
     tcpdump \
-    hexdump \
+    bsdmainutils \
     xxd \
     binutils \
     file \
-    # Herramientas de análisis de binarios
-    radare2 \
-    # Utilidades
     tmux \
     htop \
     tree \
@@ -70,12 +64,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nano \
     less \
     jq \
-    bat \
-    # Librerías necesarias
     libssl-dev \
     libcapstone-dev \
     libelf-dev \
-    # Tema y fuentes
     fonts-dejavu-core \
     fonts-liberation \
     adwaita-icon-theme \
@@ -83,8 +74,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# ─── Instalar radare2 desde GitHub (compatible arm64/amd64) ──────────────────
+RUN git clone --depth=1 https://github.com/radareorg/radare2.git /tmp/radare2 && \
+    cd /tmp/radare2 && \
+    sys/install.sh && \
+    rm -rf /tmp/radare2
+
 # ─── Python packages para análisis ───────────────────────────────────────────
-RUN pip3 install --no-cache-dir \
+RUN pip3 install --no-cache-dir --break-system-packages \
     yara-python \
     volatility3 \
     pefile \
@@ -94,8 +91,7 @@ RUN pip3 install --no-cache-dir \
     rich \
     colorama \
     tabulate \
-    psutil \
-    hexdump
+    psutil
 
 # ─── Usuario del laboratorio ─────────────────────────────────────────────────
 RUN useradd -m -s /bin/bash -G sudo hunter && \
@@ -104,13 +100,13 @@ RUN useradd -m -s /bin/bash -G sudo hunter && \
 
 # ─── Configuración VNC ────────────────────────────────────────────────────────
 RUN mkdir -p /home/hunter/.vnc && \
-    echo "$VNC_PASSWORD" | vncpasswd -f > /home/hunter/.vnc/passwd && \
+    echo "hunter2025" | vncpasswd -f > /home/hunter/.vnc/passwd && \
     chmod 600 /home/hunter/.vnc/passwd && \
     chown -R hunter:hunter /home/hunter/.vnc
 
 # ─── Configuración XFCE para VNC ─────────────────────────────────────────────
 RUN mkdir -p /home/hunter/.config/xfce4 && \
-    echo '#!/bin/bash\nstartxfce4 &' > /home/hunter/.vnc/xstartup && \
+    printf '#!/bin/bash\nstartxfce4 &\n' > /home/hunter/.vnc/xstartup && \
     chmod +x /home/hunter/.vnc/xstartup && \
     chown -R hunter:hunter /home/hunter/.config
 
@@ -137,8 +133,8 @@ RUN cd /home/hunter/labs && \
 
 # ─── Desktop shortcuts ───────────────────────────────────────────────────────
 RUN mkdir -p /home/hunter/Desktop && \
-    echo '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Lab Terminal\nExec=xfce4-terminal --working-directory=/home/hunter/labs\nIcon=utilities-terminal\nTerminal=false' > /home/hunter/Desktop/terminal.desktop && \
-    echo '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Guia del Lab\nExec=xdg-open /home/hunter/docs/GUIA_LABORATORIO.md\nIcon=text-x-generic\nTerminal=false' > /home/hunter/Desktop/guia.desktop && \
+    printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Lab Terminal\nExec=xfce4-terminal --working-directory=/home/hunter/labs\nIcon=utilities-terminal\nTerminal=false\n' > /home/hunter/Desktop/terminal.desktop && \
+    printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Guia del Lab\nExec=xdg-open /home/hunter/docs/GUIA_LABORATORIO.md\nIcon=text-x-generic\nTerminal=false\n' > /home/hunter/Desktop/guia.desktop && \
     chmod +x /home/hunter/Desktop/*.desktop && \
     chown -R hunter:hunter /home/hunter/Desktop
 
