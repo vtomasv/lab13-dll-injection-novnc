@@ -14,7 +14,7 @@ unhooking_demo: unhooking_demo.c
 
 sleep_monitor: sleep_monitor.c
 	@echo "  [BUILD] Compilando monitor de Sleep Obfuscation..."
-	$(CC) -o $@ $< $(CFLAGS)
+	$(CC) -o $@ $< $(CFLAGS) -lm
 
 clean:
 	rm -f unhooking_demo sleep_monitor
