@@ -9,32 +9,19 @@ echo "║  MAR404 — Cacería de Amenazas (Threat Hunter)                   ║
 echo "║  Universidad Mayor — Clase 07                                    ║"
 echo "╠══════════════════════════════════════════════════════════════════╣"
 echo "║  noVNC: http://localhost:6080/vnc.html                          ║"
-echo "║  VNC:   localhost:5900                                           ║"
-echo "║  Password: hunter20                                              ║"
+echo "║  VNC:   localhost:5900 (sin password)                            ║"
 echo "╚══════════════════════════════════════════════════════════════════╝"
 
 # Limpiar locks previos
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null
 mkdir -p /tmp/.X11-unix
 
-# Generar password VNC usando Python (portable, no depende de vncpasswd)
-mkdir -p /home/hunter/.vnc
-python3 -c "
-pw = b'hunter20'
-key = (pw + b'\x00' * 8)[:8]
-out = bytes([int('{:08b}'.format(b)[::-1], 2) for b in key])
-with open('/home/hunter/.vnc/passwd', 'wb') as f:
-    f.write(out)
-"
-chmod 600 /home/hunter/.vnc/passwd
-
-# Iniciar Xvnc directamente (más confiable que el wrapper vncserver)
+# Iniciar Xvnc SIN autenticación (entorno de laboratorio local)
 Xvnc :1 \
     -geometry ${VNC_RESOLUTION:-1920x1080} \
     -depth 24 \
     -rfbport 5900 \
-    -SecurityTypes VncAuth \
-    -PasswordFile /home/hunter/.vnc/passwd \
+    -SecurityTypes None \
     -AlwaysShared \
     -AcceptKeyEvents \
     -AcceptPointerEvents \
@@ -43,11 +30,10 @@ Xvnc :1 \
     -AcceptCutText &
 
 XVNC_PID=$!
-echo "[INFO] Xvnc iniciado con PID: $XVNC_PID"
+echo "[INFO] Xvnc iniciado con PID: $XVNC_PID (sin autenticación)"
 
 # Esperar a que X11 esté listo
-sleep 2
-for i in $(seq 1 10); do
+for i in $(seq 1 15); do
     if [ -e /tmp/.X11-unix/X1 ]; then
         echo "[INFO] X11 display :1 está listo"
         break
@@ -58,18 +44,20 @@ done
 
 # Verificar que Xvnc sigue corriendo
 if ! kill -0 $XVNC_PID 2>/dev/null; then
-    echo "[ERROR] Xvnc no pudo iniciar. Intentando sin autenticación..."
-    Xvnc :1 \
-        -geometry ${VNC_RESOLUTION:-1920x1080} \
-        -depth 24 \
-        -rfbport 5900 \
-        -SecurityTypes None \
-        -AlwaysShared &
-    XVNC_PID=$!
-    sleep 2
+    echo "[ERROR] Xvnc falló. Revisando logs..."
+    cat /home/hunter/.vnc/*.log 2>/dev/null
+    echo "[ERROR] Intentando con parámetros mínimos..."
+    Xvnc :1 -geometry 1920x1080 -depth 24 -rfbport 5900 -SecurityTypes None &
+    sleep 3
 fi
 
 export DISPLAY=:1
+
+# Iniciar dbus (necesario para XFCE)
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    eval $(dbus-launch --sh-syntax)
+    echo "[INFO] D-Bus iniciado: $DBUS_SESSION_BUS_ADDRESS"
+fi
 
 # Iniciar XFCE desktop
 startxfce4 &
@@ -87,7 +75,7 @@ echo ""
 echo "═══════════════════════════════════════════════════════════════════"
 echo "  ✓ Entorno listo. Accede via navegador:"
 echo "    → http://localhost:6080/vnc.html"
-echo "    → Password VNC: hunter20"
+echo "    → Sin contraseña (entorno de laboratorio local)"
 echo "═══════════════════════════════════════════════════════════════════"
 echo ""
 echo "  Laboratorios disponibles en: /home/hunter/labs/"
