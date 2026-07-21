@@ -81,7 +81,7 @@ RUN git clone --depth=1 https://github.com/radareorg/radare2.git /tmp/radare2 &&
     rm -rf /tmp/radare2
 
 # ─── Python packages para análisis ───────────────────────────────────────────
-RUN pip3 install --no-cache-dir --break-system-packages \
+RUN pip3 install --no-cache-dir \
     yara-python \
     volatility3 \
     pefile \
