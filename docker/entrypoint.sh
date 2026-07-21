@@ -3,8 +3,6 @@
 # Entrypoint — Inicia VNC + noVNC + XFCE Desktop
 ###############################################################################
 
-set -e
-
 echo "╔══════════════════════════════════════════════════════════════════╗"
 echo "║  LAB 13 — DLL Injection & Trojan Analysis                       ║"
 echo "║  MAR404 — Cacería de Amenazas (Threat Hunter)                   ║"
@@ -12,25 +10,22 @@ echo "║  Universidad Mayor — Clase 07                                    ║
 echo "╠══════════════════════════════════════════════════════════════════╣"
 echo "║  noVNC: http://localhost:6080/vnc.html                          ║"
 echo "║  VNC:   localhost:5900                                           ║"
-echo "║  Password: hunter20 (VNC trunca a 8 caracteres)                 ║"
+echo "║  Password: hunter20                                              ║"
 echo "╚══════════════════════════════════════════════════════════════════╝"
 
 # Limpiar locks previos
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 
-# Generar password VNC si no existe (fallback)
-if [ ! -f /home/hunter/.vnc/passwd ]; then
-    mkdir -p /home/hunter/.vnc
-    python3 -c "
-password = b'hunter20'
-def vnc_des_key(pw):
-    key = (pw + b'\x00' * 8)[:8]
-    return bytes([int('{:08b}'.format(b)[::-1], 2) for b in key])
+# Generar password VNC usando Python (portable, no depende de vncpasswd)
+mkdir -p /home/hunter/.vnc
+python3 -c "
+pw = b'hunter20'
+key = (pw + b'\x00' * 8)[:8]
+out = bytes([int('{:08b}'.format(b)[::-1], 2) for b in key])
 with open('/home/hunter/.vnc/passwd', 'wb') as f:
-    f.write(vnc_des_key(password))
+    f.write(out)
 "
-    chmod 600 /home/hunter/.vnc/passwd
-fi
+chmod 600 /home/hunter/.vnc/passwd
 
 # Iniciar VNC Server (TigerVNC)
 vncserver :1 \
