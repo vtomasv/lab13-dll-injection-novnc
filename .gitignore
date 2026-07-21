@@ -1,0 +1,24 @@
+# Compiled binaries
+*.o
+*.so
+*.out
+reflective_loader
+detector
+sideload_demo
+module_stomping
+direct_syscalls
+unhooking_demo
+sleep_monitor
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+lab-data/
