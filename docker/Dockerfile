@@ -99,8 +99,20 @@ RUN useradd -m -s /bin/bash -G sudo hunter && \
     echo "hunter ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 # ─── Configuración VNC ────────────────────────────────────────────────────────
+# Generar password file usando Python (portable, no depende de vncpasswd en PATH)
 RUN mkdir -p /home/hunter/.vnc && \
-    echo "hunter2025" | vncpasswd -f > /home/hunter/.vnc/passwd && \
+    python3 -c "
+import struct, hashlib
+# VNC password: DES-encrypt a fixed challenge with the password as key
+# For TigerVNC, the passwd file is simply the DES-obfuscated 8-byte key
+password = b'hunter20'  # VNC truncates to 8 chars
+# VNC reverses bits in each byte of the key
+def vnc_des_key(pw):
+    key = (pw + b'\x00' * 8)[:8]
+    return bytes([int('{:08b}'.format(b)[::-1], 2) for b in key])
+with open('/home/hunter/.vnc/passwd', 'wb') as f:
+    f.write(vnc_des_key(password))
+" && \
     chmod 600 /home/hunter/.vnc/passwd && \
     chown -R hunter:hunter /home/hunter/.vnc
 
